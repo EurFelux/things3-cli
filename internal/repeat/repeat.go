@@ -35,6 +35,7 @@ type Spec struct {
 	Anchor         time.Time
 	EndDate        *time.Time
 	DeadlineOffset *int
+	Weekdays       []time.Weekday
 }
 
 // ParseMode parses a repeat mode string.
@@ -78,7 +79,7 @@ func BuildUpdate(spec Spec) (db.RepeatUpdate, error) {
 			return db.RepeatUpdate{}, fmt.Errorf("repeat end date must be on or after the start date")
 		}
 	}
-	offsets, err := offsetsFor(anchor, spec.Unit)
+	offsets, err := offsetsFor(anchor, spec.Unit, spec.Weekdays)
 	if err != nil {
 		return db.RepeatUpdate{}, err
 	}
@@ -258,11 +259,18 @@ func daysInMonth(year int, month time.Month, loc *time.Location) int {
 	return time.Date(year, month+1, 0, 0, 0, 0, 0, loc).Day()
 }
 
-func offsetsFor(anchor time.Time, unit Unit) ([]map[string]int, error) {
+func offsetsFor(anchor time.Time, unit Unit, weekdays []time.Weekday) ([]map[string]int, error) {
 	switch unit {
 	case UnitDay:
 		return []map[string]int{{"dy": 0}}, nil
 	case UnitWeek:
+		if len(weekdays) > 0 {
+			offsets := make([]map[string]int, 0, len(weekdays))
+			for _, d := range weekdays {
+				offsets = append(offsets, map[string]int{"wd": int(d)})
+			}
+			return offsets, nil
+		}
 		return []map[string]int{{"wd": int(anchor.Weekday())}}, nil
 	case UnitMonth:
 		return []map[string]int{{"dy": anchor.Day() - 1}}, nil

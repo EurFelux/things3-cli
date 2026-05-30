@@ -95,6 +95,32 @@ func TestBuildUpdateUntilDate(t *testing.T) {
 	assertInt(t, decoded["ed"], int(end.Unix()))
 }
 
+func TestBuildUpdateWeeklyMultipleWeekdays(t *testing.T) {
+	spec := Spec{
+		Mode:     ModeAfterCompletion,
+		Unit:     UnitWeek,
+		Every:    1,
+		Anchor:   time.Date(2026, 1, 6, 9, 0, 0, 0, time.Local), // Tuesday
+		Weekdays: []time.Weekday{time.Monday, time.Wednesday, time.Friday},
+	}
+	update, err := BuildUpdate(spec)
+	if err != nil {
+		t.Fatalf("BuildUpdate failed: %v", err)
+	}
+	var decoded map[string]any
+	if _, err := plist.Unmarshal(update.RecurrenceRule, &decoded); err != nil {
+		t.Fatalf("unmarshal rule: %v", err)
+	}
+	offsets := decoded["of"].([]any)
+	if len(offsets) != 3 {
+		t.Fatalf("expected 3 offsets, got %d", len(offsets))
+	}
+	for i, w := range []int{int(time.Monday), int(time.Wednesday), int(time.Friday)} {
+		offset := offsets[i].(map[string]any)
+		assertInt(t, offset["wd"], w)
+	}
+}
+
 func assertInt(t *testing.T, value any, expected int) {
 	t.Helper()
 	switch v := value.(type) {
