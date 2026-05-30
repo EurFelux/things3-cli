@@ -24,6 +24,7 @@
 - Tests use the Go convention `*_test.go`.
 
 ## Testing Guidelines
+- Follow TDD: write a failing `*_test.go` case first, then implement until it passes (red → green → refactor).
 - Tests use Go’s built-in `testing` package.
 - Unit tests live next to their packages (e.g., `internal/db/*_test.go`).
 - Integration tests live in `integration/` and include sqlite fixtures and helpers.
@@ -40,6 +41,7 @@
   testing notes.
 
 ## Commit & Pull Request Guidelines
+- Develop every fix/feature on a dedicated branch and open a PR; never commit directly to `main`.
 - Recent commits use short, imperative summaries; common prefixes include `feat:`, `chore:`, and `docs:`.
 - If you use a prefix, keep it concise and match the scope of the change.
 - No PR template is defined; include a brief summary and testing notes.
