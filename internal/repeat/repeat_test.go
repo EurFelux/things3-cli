@@ -121,6 +121,81 @@ func TestBuildUpdateWeeklyMultipleWeekdays(t *testing.T) {
 	}
 }
 
+func TestBuildUpdateWeeklyScheduleMultipleWeekdays(t *testing.T) {
+	// Anchor Tue 2026-01-06; weekly every 1 on Mon/Wed/Fri.
+	// startDate = anchor+1 = Wed 2026-01-07 (in the set) -> next = Wed 2026-01-07.
+	spec := Spec{
+		Mode:     ModeSchedule,
+		Unit:     UnitWeek,
+		Every:    1,
+		Anchor:   time.Date(2026, 1, 6, 9, 0, 0, 0, time.Local),
+		Weekdays: []time.Weekday{time.Monday, time.Wednesday, time.Friday},
+	}
+	update, err := BuildUpdate(spec)
+	if err != nil {
+		t.Fatalf("BuildUpdate failed: %v", err)
+	}
+	wantNext := thingsDateValue(time.Date(2026, 1, 7, 0, 0, 0, 0, time.Local))
+	got := 0
+	if update.NextInstanceStartDate != nil {
+		got = *update.NextInstanceStartDate
+	}
+	if got != wantNext {
+		t.Fatalf("next mismatch: got %d want %d", got, wantNext)
+	}
+}
+
+func TestBuildUpdateWeeklyScheduleEveryTwoSkipsOffWeek(t *testing.T) {
+	// Anchor Thu 2026-01-08; weekly every 2 on Mon/Wed.
+	// startDate = anchor+1 = Fri 2026-01-09. The week of Jan 11 is the off
+	// week (week 1), so the next active hit is Mon 2026-01-19 (week 2).
+	spec := Spec{
+		Mode:     ModeSchedule,
+		Unit:     UnitWeek,
+		Every:    2,
+		Anchor:   time.Date(2026, 1, 8, 9, 0, 0, 0, time.Local),
+		Weekdays: []time.Weekday{time.Monday, time.Wednesday},
+	}
+	update, err := BuildUpdate(spec)
+	if err != nil {
+		t.Fatalf("BuildUpdate failed: %v", err)
+	}
+	wantNext := thingsDateValue(time.Date(2026, 1, 19, 0, 0, 0, 0, time.Local))
+	got := 0
+	if update.NextInstanceStartDate != nil {
+		got = *update.NextInstanceStartDate
+	}
+	if got != wantNext {
+		t.Fatalf("next mismatch: got %d want %d", got, wantNext)
+	}
+}
+
+func TestBuildUpdateWeeklyScheduleLargeEvery(t *testing.T) {
+	// Regression for the search-window bound: every>=53 must still find the
+	// next active-week match instead of silently falling back to start.
+	// Anchor Mon 2026-01-05, every 53 on Monday -> next active Monday is
+	// 2027-01-11 (week 53 from the anchor's week).
+	spec := Spec{
+		Mode:     ModeSchedule,
+		Unit:     UnitWeek,
+		Every:    53,
+		Anchor:   time.Date(2026, 1, 5, 9, 0, 0, 0, time.Local),
+		Weekdays: []time.Weekday{time.Monday},
+	}
+	update, err := BuildUpdate(spec)
+	if err != nil {
+		t.Fatalf("BuildUpdate failed: %v", err)
+	}
+	wantNext := thingsDateValue(time.Date(2027, 1, 11, 0, 0, 0, 0, time.Local))
+	got := 0
+	if update.NextInstanceStartDate != nil {
+		got = *update.NextInstanceStartDate
+	}
+	if got != wantNext {
+		t.Fatalf("next mismatch: got %d want %d", got, wantNext)
+	}
+}
+
 func assertInt(t *testing.T, value any, expected int) {
 	t.Helper()
 	switch v := value.(type) {
