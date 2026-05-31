@@ -52,10 +52,9 @@
 - DB reads may require Full Disk Access for your terminal.
 - Area/project automation uses AppleScript and may trigger macOS prompts.
 
-## Agent Scripts / Skills Sync
-- Keep the in-repo skill mirror at `skills/things/SKILL.md` in sync with
-  `../agent-scripts/archived-skills/things/SKILL.md`.
-- After CLI changes, update both copies so agent guidance stays aligned.
+## Skills & Release Sync
+- After CLI changes, update the in-repo skill at `skills/things/SKILL.md` so
+  agent guidance stays aligned.
 - Use `.codex/skills/release-flow/SKILL.md` for public release prep,
   validation, Homebrew formula updates, and GitHub release verification.
 - If release mechanics change, update `.codex/skills/release-flow/SKILL.md`,
