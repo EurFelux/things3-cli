@@ -16,6 +16,7 @@ type RepeatOptions struct {
 	Start          string
 	Until          string
 	DeadlineOffset int
+	Weekdays       []string
 	Clear          bool
 }
 
@@ -34,6 +35,7 @@ func addRepeatFlags(cmd *cobra.Command, opts *RepeatOptions, allowClear bool) {
 	flags.StringVar(&opts.Start, "repeat-start", "", "Repeat anchor date (YYYY-MM-DD)")
 	flags.StringVar(&opts.Until, "repeat-until", "", "Repeat until date (YYYY-MM-DD)")
 	flags.IntVar(&opts.DeadlineOffset, "repeat-deadline", 0, "Add repeating deadlines (days earlier)")
+	flags.StringSliceVar(&opts.Weekdays, "repeat-weekday", nil, "Weekdays for weekly repeats: mon..sun, weekdays, weekends (comma-separated)")
 	if allowClear {
 		flags.BoolVar(&opts.Clear, "repeat-clear", false, "Remove repeating schedule")
 	}
@@ -46,7 +48,8 @@ func parseRepeatSpec(cmd *cobra.Command, opts RepeatOptions) (RepeatSpec, error)
 			cmd.Flags().Changed("repeat-every") ||
 			cmd.Flags().Changed("repeat-start") ||
 			cmd.Flags().Changed("repeat-until") ||
-			cmd.Flags().Changed("repeat-deadline") {
+			cmd.Flags().Changed("repeat-deadline") ||
+			cmd.Flags().Changed("repeat-weekday") {
 			return RepeatSpec{}, fmt.Errorf("Error: --repeat-clear cannot be combined with other repeat flags")
 		}
 		return RepeatSpec{Enabled: true, Clear: true}, nil
@@ -57,7 +60,8 @@ func parseRepeatSpec(cmd *cobra.Command, opts RepeatOptions) (RepeatSpec, error)
 		cmd.Flags().Changed("repeat-every") ||
 		cmd.Flags().Changed("repeat-start") ||
 		cmd.Flags().Changed("repeat-until") ||
-		cmd.Flags().Changed("repeat-deadline")
+		cmd.Flags().Changed("repeat-deadline") ||
+		cmd.Flags().Changed("repeat-weekday")
 
 	if !changed {
 		return RepeatSpec{Enabled: false}, nil
@@ -73,6 +77,17 @@ func parseRepeatSpec(cmd *cobra.Command, opts RepeatOptions) (RepeatSpec, error)
 	unit, err := repeat.ParseUnit(opts.Rule)
 	if err != nil {
 		return RepeatSpec{}, fmt.Errorf("Error: %v", err)
+	}
+	var weekdays []time.Weekday
+	if cmd.Flags().Changed("repeat-weekday") {
+		if unit != repeat.UnitWeek {
+			return RepeatSpec{}, fmt.Errorf("Error: --repeat-weekday is only valid with --repeat=week")
+		}
+		parsed, err := repeat.ParseWeekdays(opts.Weekdays)
+		if err != nil {
+			return RepeatSpec{}, fmt.Errorf("Error: %v", err)
+		}
+		weekdays = parsed
 	}
 	anchor := time.Now()
 	if opts.Start != "" {
@@ -104,6 +119,7 @@ func parseRepeatSpec(cmd *cobra.Command, opts RepeatOptions) (RepeatSpec, error)
 		Anchor:         anchor,
 		EndDate:        until,
 		DeadlineOffset: deadlineOffset,
+		Weekdays:       weekdays,
 	}
 
 	return RepeatSpec{Enabled: true, Spec: spec}, nil

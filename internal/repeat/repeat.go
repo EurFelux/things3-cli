@@ -35,6 +35,7 @@ type Spec struct {
 	Anchor         time.Time
 	EndDate        *time.Time
 	DeadlineOffset *int
+	Weekdays       []time.Weekday
 }
 
 // ParseMode parses a repeat mode string.
@@ -78,7 +79,7 @@ func BuildUpdate(spec Spec) (db.RepeatUpdate, error) {
 			return db.RepeatUpdate{}, fmt.Errorf("repeat end date must be on or after the start date")
 		}
 	}
-	offsets, err := offsetsFor(anchor, spec.Unit)
+	offsets, err := offsetsFor(anchor, spec.Unit, spec.Weekdays)
 	if err != nil {
 		return db.RepeatUpdate{}, err
 	}
@@ -123,7 +124,7 @@ func BuildUpdate(spec Spec) (db.RepeatUpdate, error) {
 	start := thingsDateValue(startDate)
 	var next *int
 	if spec.Mode == ModeSchedule {
-		nextDate, err := nextScheduleDate(anchor, startDate, spec.Unit, spec.Every)
+		nextDate, err := nextScheduleDate(anchor, startDate, spec.Unit, spec.Every, spec.Weekdays)
 		if err != nil {
 			return db.RepeatUpdate{}, err
 		}
@@ -150,7 +151,7 @@ func normalizeDate(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
-func nextScheduleDate(anchor, start time.Time, unit Unit, every int) (time.Time, error) {
+func nextScheduleDate(anchor, start time.Time, unit Unit, every int, weekdays []time.Weekday) (time.Time, error) {
 	if every <= 0 {
 		return time.Time{}, fmt.Errorf("repeat interval must be >= 1")
 	}
@@ -168,6 +169,9 @@ func nextScheduleDate(anchor, start time.Time, unit Unit, every int) (time.Time,
 		}
 		return anchor.AddDate(0, 0, steps*every), nil
 	case UnitWeek:
+		if len(weekdays) > 0 {
+			return nextWeeklyWeekday(anchor, start, every, weekdays), nil
+		}
 		daysUntil := (int(anchor.Weekday()) - int(start.Weekday()) + 7) % 7
 		candidate := start.AddDate(0, 0, daysUntil)
 		weeksBetween := daysBetween(anchor, candidate) / 7
@@ -183,6 +187,34 @@ func nextScheduleDate(anchor, start time.Time, unit Unit, every int) (time.Time,
 	default:
 		return time.Time{}, fmt.Errorf("unsupported repeat unit")
 	}
+}
+
+// nextWeeklyWeekday finds the first date on or after start that falls on one of
+// the selected weekdays inside an active week (whole weeks from the anchor's
+// week are a multiple of every).
+func nextWeeklyWeekday(anchor, start time.Time, every int, weekdays []time.Weekday) time.Time {
+	set := map[time.Weekday]bool{}
+	for _, d := range weekdays {
+		set[d] = true
+	}
+	anchorWeek := weekStart(anchor)
+	for i := 0; i < every*7+7; i++ {
+		candidate := start.AddDate(0, 0, i)
+		if !set[candidate.Weekday()] {
+			continue
+		}
+		weeks := daysBetween(anchorWeek, weekStart(candidate)) / 7
+		if weeks >= 0 && weeks%every == 0 {
+			return candidate
+		}
+	}
+	return start
+}
+
+// weekStart returns the Sunday of the week containing t (midnight).
+func weekStart(t time.Time) time.Time {
+	t = normalizeDate(t)
+	return t.AddDate(0, 0, -int(t.Weekday()))
 }
 
 func nextMonthly(anchor, start time.Time, every int) time.Time {
@@ -258,11 +290,18 @@ func daysInMonth(year int, month time.Month, loc *time.Location) int {
 	return time.Date(year, month+1, 0, 0, 0, 0, 0, loc).Day()
 }
 
-func offsetsFor(anchor time.Time, unit Unit) ([]map[string]int, error) {
+func offsetsFor(anchor time.Time, unit Unit, weekdays []time.Weekday) ([]map[string]int, error) {
 	switch unit {
 	case UnitDay:
 		return []map[string]int{{"dy": 0}}, nil
 	case UnitWeek:
+		if len(weekdays) > 0 {
+			offsets := make([]map[string]int, 0, len(weekdays))
+			for _, d := range weekdays {
+				offsets = append(offsets, map[string]int{"wd": int(d)})
+			}
+			return offsets, nil
+		}
 		return []map[string]int{{"wd": int(anchor.Weekday())}}, nil
 	case UnitMonth:
 		return []map[string]int{{"dy": anchor.Day() - 1}}, nil

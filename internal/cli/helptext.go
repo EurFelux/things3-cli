@@ -1692,6 +1692,11 @@ OPTIONS
   --repeat-deadline=DAYS
     Add repeating deadlines; each copy appears in Today DAYS earlier.
 
+  --repeat-weekday=DAYS
+    For weekly repeats, the weekdays to repeat on (comma-separated):
+    mon,tue,wed,thu,fri,sat,sun, or the aliases weekdays / weekends.
+    Only valid with --repeat=week.
+
   --titles=TITLE1[,TITLE2,TITLE3...]
     Use instead of title to create multiple todos. Takes priority over title
     and show-quick-entry. The other parameters are applied to all the
@@ -1837,6 +1842,11 @@ OPTIONS
 
   --repeat-deadline=DAYS
     Add repeating deadlines; each copy appears in Today DAYS earlier.
+
+  --repeat-weekday=DAYS
+    For weekly repeats, the weekdays to repeat on (comma-separated):
+    mon,tue,wed,thu,fri,sat,sun, or the aliases weekdays / weekends.
+    Only valid with --repeat=week.
 
   --todo=TITLE
     Title of a todo to add to the project. Can be specified more than once
@@ -2172,6 +2182,11 @@ OPTIONS
 
   --repeat-deadline=DAYS
     Add repeating deadlines; each copy appears in Today DAYS earlier.
+
+  --repeat-weekday=DAYS
+    For weekly repeats, the weekdays to repeat on (comma-separated):
+    mon,tue,wed,thu,fri,sat,sun, or the aliases weekdays / weekends.
+    Only valid with --repeat=week.
 
   --repeat-clear
     Remove the repeating schedule for the todo.

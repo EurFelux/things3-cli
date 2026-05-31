@@ -24,6 +24,7 @@
 - Tests use the Go convention `*_test.go`.
 
 ## Testing Guidelines
+- Follow TDD: write a failing `*_test.go` case first, then implement until it passes (red → green → refactor).
 - Tests use Go’s built-in `testing` package.
 - Unit tests live next to their packages (e.g., `internal/db/*_test.go`).
 - Integration tests live in `integration/` and include sqlite fixtures and helpers.
@@ -40,6 +41,7 @@
   testing notes.
 
 ## Commit & Pull Request Guidelines
+- Develop every fix/feature on a dedicated branch and open a PR; never commit directly to `main`.
 - Recent commits use short, imperative summaries; common prefixes include `feat:`, `chore:`, and `docs:`.
 - If you use a prefix, keep it concise and match the scope of the change.
 - No PR template is defined; include a brief summary and testing notes.
@@ -50,10 +52,9 @@
 - DB reads may require Full Disk Access for your terminal.
 - Area/project automation uses AppleScript and may trigger macOS prompts.
 
-## Agent Scripts / Skills Sync
-- Keep the in-repo skill mirror at `skills/things/SKILL.md` in sync with
-  `../agent-scripts/archived-skills/things/SKILL.md`.
-- After CLI changes, update both copies so agent guidance stays aligned.
+## Skills & Release Sync
+- After CLI changes, update the in-repo skill at `skills/things/SKILL.md` so
+  agent guidance stays aligned.
 - Use `.codex/skills/release-flow/SKILL.md` for public release prep,
   validation, Homebrew formula updates, and GitHub release verification.
 - If release mechanics change, update `.codex/skills/release-flow/SKILL.md`,
